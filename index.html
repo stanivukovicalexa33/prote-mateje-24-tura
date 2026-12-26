@@ -18,6 +18,13 @@ h2{font-size:clamp(44px,6vw,88px)}
 #tura{position:relative;height:100vh;height:100svh;min-height:520px;background:var(--zelena);color:var(--bela);overflow:hidden;user-select:none;-webkit-user-select:none}
 #pano{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y;outline-offset:-4px}
 #pano.vuce{cursor:grabbing}
+/* u turi: ekran zakljucan preko cele strane, a body::before cuva mesto da se strana ispod ne pomeri */
+html.uturi{overflow:hidden;overscroll-behavior:none}html.uturi,html.uturi body{background:var(--zelena)}
+html.uturi body::before{content:"";display:block;height:100vh;height:100svh;min-height:520px}
+#tura.krenuo{position:fixed;inset:0;z-index:50;height:auto;min-height:0;touch-action:none;overscroll-behavior:none;-webkit-touch-callout:none}
+#tura.krenuo #pano{touch-action:none}
+#izlaz{display:none}.krenuo #izlaz{display:inline-flex}#izlaz svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+.krenuo .vrh nav{margin-left:auto}.krenuo .vrh nav a:first-child{display:none}
 #tura::before,#tura::after{content:"";position:absolute;left:0;right:0;pointer-events:none;z-index:1}
 #tura::before{top:0;height:130px;background:linear-gradient(rgba(12,34,27,.62),transparent)}
 #tura::after{bottom:0;height:46%;background:linear-gradient(transparent,rgba(12,34,27,.78));transition:opacity .5s}
@@ -109,17 +116,19 @@ footer{padding:36px clamp(18px,3vw,44px) 48px;color:var(--siva);font-size:15px}
 footer p{max-width:72ch}
 @media(max-width:860px){
  #tlocrt{grid-template-columns:minmax(0,1fr)}
- .vrh strong{font-size:17px}.vrh nav a:first-child{display:none}
+ .vrh strong{font-size:17px}.vrh nav a:first-child,.krenuo .vrh nav{display:none}
  .mapa{width:148px;padding:7px;bottom:auto;top:74px;right:14px}
  .panel{position:static;width:auto;padding:36px 18px 8px}.panel p{max-width:36em}
  #m3{height:74vh;min-height:420px}.brojevi{top:auto;bottom:0;height:max(74vh,420px)}
 }
+/* na dodir nema lebdenja misa: dugme ne ostaje obojeno posle dodira */
+@media(hover:none){.dugme:hover{background:var(--bela)}.dugme.glavno:hover{background:var(--zuta)}#video .dugme:hover{background:var(--zelena);color:var(--bela)}.dugme:active,#video .dugme:active{background:var(--zuta);color:var(--zelena)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 </style></head><body>
 <section id="tura" aria-label="Tura kroz stan">
  <canvas id="pano" tabindex="0" aria-label="Pogled u prostoriju. Strelicama levo i desno se okrećete, strelicom gore idete napred."></canvas>
  <div class="oznake" id="oznake"></div>
- <div class="vrh"><strong>Prote Mateje 24</strong><nav><a href="#tura">Tura</a><a href="#skica">3D skica</a><a href="#tlocrt">Tlocrt</a><a href="#video" id="navvideo">Video</a></nav></div>
+ <div class="vrh"><strong>Prote Mateje 24</strong><nav><a href="#tura">Tura</a><a href="#skica">3D skica</a><a href="#tlocrt">Tlocrt</a><a href="#video" id="navvideo">Video</a></nav><button class="dugme" id="izlaz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Izađi iz ture</button></div>
  <div class="uvod"><h1>Prote Mateje&nbsp;24</h1><p>Vračar, peti sprat. 236,5&nbsp;m², sedam soba, dva kupatila, toalet, velika terasa i još dve manje. <span class="mis">Prevucite sliku da se osvrnete, kliknite na sledeću prostoriju da uđete u nju.</span><span class="prst">Uđite u stan, pa prevlačite levo i desno da se osvrnete i dodirnite sledeću prostoriju da uđete u nju.</span></p><div class="red"><button class="dugme glavno" id="kreni">Uđi u stan</button><button class="dugme" id="kreniauto">Pusti da me vodi</button></div></div>
  <div class="ploca" aria-live="polite"><div class="ime"><span class="no" id="pn">1</span><span id="pi">Ulaz</span></div><div class="pov" id="pp"></div>
   <div class="red"><button class="dugme" id="auto" aria-pressed="false">Pusti da me vodi</button><button class="dugme okrugla" id="zin" aria-label="Približi"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button class="dugme okrugla" id="zout" aria-label="Udalji"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button class="dugme okrugla" id="ceo" aria-label="Ceo ekran"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div></div>
@@ -242,7 +251,7 @@ const Tura=(()=>{
   if(anim){const t=clamp((now-anim.t0)/anim.T,0,1),e=ease(t),a=N[anim.a].p,b=N[anim.b].p;if(anim.skok){al=e}else{pos=[a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*e,Z+Math.sin(e*Math.PI)*-.015];al=clamp((e-.12)/.72,0,1);al=al*al*(3-2*al)}
    if(anim.dy!==undefined){yaw=anim.y0+anim.dy*ease(clamp(t*1.1,0,1));pitch=anim.p0+(-8-anim.p0)*e}
    A=cache.get(anim.a);B=cache.get(anim.b);dirty=true;if(t>=1){const f=anim.ok;cur=anim.b;anim=null;A=B;B=null;al=0;pos=[N[cur].p[0],N[cur].p[1],Z];oznake();ploca();f&&f()}}
-  if(auto&&!anim){autoT+=dt;yaw+=dt*.0068*autoS;dirty=true;if(autoT>autoP)autoDalje()}
+  if(auto&&!anim&&!drag){autoT+=dt;yaw+=dt*.0068*autoS;dirty=true;if(autoT>autoP)autoDalje()}
   if(!dirty||!A||!A.ok)return;dirty=false;const[w,h]=velicina(cv,gl),asp=w/h,fy=asp>1?2*Math.atan(Math.tan(fov*D2R/2)/Math.max(asp,1.25)*1.25*.8):fov*D2R;
   const y=yaw*D2R,q=pitch*D2R,f=[Math.sin(y)*Math.cos(q),Math.cos(y)*Math.cos(q),Math.sin(q)];VP=mul(persp(fy,asp,.03,120),view(f,[0,0,1],pos));
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(P);gl.uniformMatrix4fv(P.u.m,false,VP);
@@ -261,7 +270,12 @@ const Tura=(()=>{
  function put(a,b){const q=[[a]],v=new Set([a]);while(q.length){const p=q.shift(),l=p[p.length-1];if(l===b)return p;for(const t of N[l].to)if(!v.has(t)){v.add(t);q.push([...p,t])}}return[a,b]}
  const smer=(a,b)=>Math.atan2(N[b].p[0]-N[a].p[0],N[b].p[1]-N[a].p[1])/D2R;
  async function idi(t){start();if(t===cur&&!anim)return;if(anim)return;const p=put(cur,t);if(p.length===2){const s0=smer(cur,t),ulaz=N[cur].n!==N[t].n||N[t].to.length===1;return hop(t,ulaz?{yaw:s0+clamp(angd(s0,N[t].yaw),-55,55)}:Math.abs(angd(yaw,s0))>45?{yaw:s0}:{})}if(p.length>5)return hop(t,{skok:true,yaw:N[t].yaw});for(let i=1;i<p.length;i++){const z=i===p.length-1;p[i+1]&&load(p[i+1]);if(!await hop(p[i],{brzo:!z,yaw:z?N[t].yaw:smer(p[i-1],p[i])}))return}}
- function start(){if(krenuo)return;krenuo=true;sec.classList.add('krenuo');dirty=true;setTimeout(()=>dirty=true,50)}
+ /* u turi je ekran zakljucan preko cele strane; izlazi se dugmetom, tasterom Esc ili linkom u meniju */
+ const koren=document.documentElement,ostalo=$$('body>section:not(#tura),body>footer'),stoj=e=>{if(e.cancelable)e.preventDefault()};let odakle=null;
+ function start(){if(krenuo)return;krenuo=true;odakle=document.activeElement;sec.classList.add('krenuo');koren.classList.add('uturi');ostalo.forEach(e=>e.inert=true);for(const t of['touchmove','gesturestart','gesturechange'])document.addEventListener(t,stoj,{passive:false});cv.focus({preventScroll:true});dirty=true;setTimeout(()=>dirty=true,50)}
+ function izadji(fokus=true){if(!krenuo)return;stopAuto();autoB=false;seq++;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});krenuo=false;drag=null;prsti.clear();keys.l=keys.r=0;vx=0;hover=null;anim=null;fov=90;cur=NODES[0].id;yaw=N[cur].yaw;pitch=-8;cv.classList.remove('vuce');
+  sec.classList.remove('krenuo');koren.classList.remove('uturi');ostalo.forEach(e=>e.inert=false);for(const t of['touchmove','gesturestart','gesturechange'])document.removeEventListener(t,stoj);load(cur).then(()=>{dirty=true;load('hol')});oznake();ploca();dirty=true;
+  if(fokus){const f=odakle&&odakle!==document.body&&odakle!==cv&&odakle.isConnected?odakle:$('#kreni');setTimeout(()=>krenuo||f.focus({preventScroll:true}),80)}}
  /* vodjena tura */
  const RUTA='ulaz hol recepcija hodnik8 soba11 hodnik8 garderoba soba12 garderoba garderoba2 kup10 garderoba2 garderoba hodnik8 recepcija prolaz kancelarija lodja kancelarija prolaz hodnik15 soba13 hodnik15 soba14 hodnik15 prolaz recepcija hol velika radni terasa19 radni velika kup17 ostava17 kup17 velika salon velika hol hodnik5 wc hodnik5 degazman trpezarija terasa20 trpezarija degazman kuhinja degazman hodnik5 hol ulaz'.split(' ');let autoS=1,autoP=4200,vid=new Set;
  function dugmad(){const b=$('#auto');b.textContent=auto?'Zaustavi vođenje':'Pusti da me vodi';b.setAttribute('aria-pressed',auto)}
@@ -272,14 +286,19 @@ const Tura=(()=>{
  let drag=null;const keys={l:0,r:0};
  const podIgla=(x,y)=>{if(!VP||anim||!krenuo)return null;const r=cv.getBoundingClientRect(),nx=((x-r.left)/r.width*2-1),ny=1-(y-r.top)/r.height*2;let best=null,bd=.16;for(const m of marks){const s=tr(VP,m.p[0],m.p[1],.03);if(s[2]<=0)continue;const d=Math.hypot((s[0]-nx)*r.width/r.height,(s[1]-ny)*1.6);if(d<bd){bd=d;best=m.t}}return best};
  const zraka=(x)=>{const r=cv.getBoundingClientRect();const w=(x-r.left)/r.width*2-1,s=tr,fh=Math.atan(w/VP[0]*1);return yaw+Math.atan(w/Math.hypot(VP[0],VP[4],VP[8]))/D2R};
- cv.addEventListener('pointerdown',e=>{if(e.button)return;const dodir=e.pointerType==='touch'&&!document.fullscreenElement;drag={x:e.clientX,y:e.clientY,yaw,pitch,m:0,lx:e.clientX,lt:e.timeStamp,dodir,s:dodir?0:1};vx=0;cv.setPointerCapture(e.pointerId);cv.classList.add('vuce')});
- cv.addEventListener('pointermove',e=>{if(!drag){const h=podIgla(e.clientX,e.clientY);if(h!==hover){hover=h;dirty=true;cv.style.cursor=h?'pointer':''}return}const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m=Math.max(drag.m,Math.hypot(dx,dy));if(drag.m<(drag.dodir?10:4))return;if(drag.dodir&&!krenuo)return;if(!drag.s){drag.s=Math.abs(dx)>Math.abs(dy)*1.2?1:-1;drag.x=drag.lx=e.clientX;drag.y=e.clientY;drag.lt=e.timeStamp;return}if(drag.s<0)return;stopAuto();start();const k=.11*fov/90*(900/Math.max(500,cv.clientHeight));if(!anim||anim.dy===undefined){yaw=drag.yaw-dx*k;pitch=clamp(drag.pitch+dy*k*(e.pointerType==='touch'?0.6:1),-70,70)}const dt=e.timeStamp-drag.lt;if(dt>8){vx=-(e.clientX-drag.lx)*k/dt*.8;drag.lx=e.clientX;drag.lt=e.timeStamp}dirty=true});
- const kraj=e=>{if(!drag)return;const d=drag;drag=null;cv.classList.remove('vuce');if(e.type==='pointerup'&&d.m<(d.dodir?10:5)&&VP){vx=0;if(!krenuo){start();return}const h=podIgla(e.clientX,e.clientY);if(h){stopAuto();idi(h);return}const a=zraka(e.clientX);let b=null,bd=32;for(const m of marks){const q=Math.abs(angd(a,smer(cur,m.t)));if(q<bd){bd=q;b=m.t}}if(b){stopAuto();idi(b)}}else if(e.timeStamp-d.lt>60)vx=0};
+ const prsti=new Map();let stip=0;const raz=()=>{const[a,b]=[...prsti.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};
+ cv.addEventListener('pointerdown',e=>{if(e.button)return;const dodir=e.pointerType==='touch';vx=0;cv.setPointerCapture(e.pointerId);if(dodir){prsti.set(e.pointerId,[e.clientX,e.clientY]);if(prsti.size>1){drag=null;cv.classList.remove('vuce');stip=raz();return}}drag={x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY,m:0,lx:e.clientX,lt:e.timeStamp,dodir};cv.classList.add('vuce')});
+ cv.addEventListener('pointermove',e=>{if(prsti.has(e.pointerId)){prsti.set(e.pointerId,[e.clientX,e.clientY]);if(prsti.size>1){const d=raz();if(krenuo&&d>0&&stip>0){fov=clamp(fov*stip/d,40,105);dirty=true}stip=d;return}}
+  if(!drag){if(e.pointerType==='touch')return;const h=podIgla(e.clientX,e.clientY);if(h!==hover){hover=h;dirty=true;cv.style.cursor=h?'pointer':''}return}
+  const prag=drag.dodir?10:4,pre=drag.m<prag;drag.m=Math.max(drag.m,Math.hypot(e.clientX-drag.x,e.clientY-drag.y));if(drag.m<prag||(drag.dodir&&!krenuo))return;if(pre){drag.px=drag.lx=e.clientX;drag.py=e.clientY;drag.lt=e.timeStamp}
+  /* prst tokom vodjenja samo osvrne pogled, vodjenje ide dalje */
+  if(!(auto&&drag.dodir))stopAuto();start();const k=.11*fov/90*(900/Math.max(500,cv.clientHeight));if(!anim||anim.dy===undefined){yaw-=(e.clientX-drag.px)*k;pitch=clamp(pitch+(e.clientY-drag.py)*k*(drag.dodir?.6:1),-70,70)}drag.px=e.clientX;drag.py=e.clientY;const dt=e.timeStamp-drag.lt;if(dt>8){vx=-(e.clientX-drag.lx)*k/dt*.8;drag.lx=e.clientX;drag.lt=e.timeStamp}dirty=true});
+ const kraj=e=>{prsti.delete(e.pointerId);if(!drag)return;const d=drag;drag=null;cv.classList.remove('vuce');if(e.type==='pointerup'&&d.m<(d.dodir?10:5)&&VP){vx=0;if(!krenuo){start();return}const h=podIgla(e.clientX,e.clientY);if(h){stopAuto();idi(h);return}if(auto&&d.dodir)return;const a=zraka(e.clientX);let b=null,bd=32;for(const m of marks){const q=Math.abs(angd(a,smer(cur,m.t)));if(q<bd){bd=q;b=m.t}}if(b){stopAuto();idi(b)}}else if(e.timeStamp-d.lt>60)vx=0};
  cv.addEventListener('pointerup',kraj);cv.addEventListener('pointercancel',kraj);
- const zum=d=>{fov=clamp(fov+d,40,105);dirty=true};cv.addEventListener('wheel',e=>{if(!(e.ctrlKey||document.fullscreenElement))return;e.preventDefault();zum(e.deltaY*.04)},{passive:false});
+ const zum=d=>{fov=clamp(fov+d,40,105);dirty=true};cv.addEventListener('wheel',e=>{if(!(e.ctrlKey||krenuo))return;e.preventDefault();zum(e.deltaY*.04)},{passive:false});
  cv.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){keys[e.key==='ArrowLeft'?'l':'r']=1;stopAuto();start();e.preventDefault()}else if(e.key==='ArrowUp'){e.preventDefault();start();let b=null,bd=60;for(const m of marks){const q=Math.abs(angd(yaw,smer(cur,m.t)));if(q<bd){bd=q;b=m.t}}if(b){stopAuto();idi(b)}}else if(e.key==='+')zum(-6);else if(e.key==='-')zum(6)});
  addEventListener('keyup',e=>{if(e.key==='ArrowLeft')keys.l=0;if(e.key==='ArrowRight')keys.r=0});
- $('#kreni').onclick=()=>{start();cv.focus({preventScroll:true});idi('hol')};$('#kreniauto').onclick=startAuto;$('#auto').onclick=()=>auto?stopAuto():startAuto();$('#zin').onclick=()=>zum(-10);$('#zout').onclick=()=>zum(10);
+ $('#kreni').onclick=()=>{start();idi('hol')};$('#izlaz').onclick=()=>izadji();$$('.vrh nav a').forEach(a=>a.addEventListener('click',()=>izadji(false)));addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.fullscreenElement)izadji()});$('#kreniauto').onclick=startAuto;$('#auto').onclick=()=>auto?stopAuto():startAuto();$('#zin').onclick=()=>zum(-10);$('#zout').onclick=()=>zum(10);
  const ceo=$('#ceo');if(!sec.requestFullscreen)ceo.remove();else ceo.onclick=()=>{document.fullscreenElement?document.exitFullscreen():sec.requestFullscreen().catch(()=>{})};
  addEventListener('resize',()=>dirty=true);document.addEventListener('fullscreenchange',()=>{cv.style.touchAction=document.fullscreenElement?'none':'';dirty=true});
  /* mapa */
@@ -287,7 +306,7 @@ const Tura=(()=>{
  $$('#mapa .soba').forEach(s=>s.addEventListener('click',()=>{stopAuto();uSobu(s.dataset.n)}));
  const uSobu=n=>{const t=NODES.find(q=>q.n===n);if(t)idi(t.id)};
  load(cur).then(()=>{spremno=true;oznake();ploca();dirty=true;load('hol')});requestAnimationFrame(crtaj);
- return{idi,uSobu:n=>{stopAuto();start();$('#tura').scrollIntoView();uSobu(n)},stanje:()=>({cur,yaw,pitch,anim:!!anim,spremno,auto,cache:[...cache.keys()],hover}),nagni:(y,p)=>{yaw=y;pitch=p??pitch;dirty=true}}
+ return{idi,izadji,uSobu:n=>{stopAuto();start();uSobu(n)},stanje:()=>({cur,yaw,pitch,anim:!!anim,spremno,auto,cache:[...cache.keys()],hover}),nagni:(y,p)=>{yaw=y;pitch=p??pitch;dirty=true}}
 })();
 /* ================= 3D SKICA ================= */
 const Model=(async()=>{
