@@ -33,6 +33,7 @@ h2{font-size:clamp(44px,6vw,88px)}
 .uvod p{font-size:clamp(17px,1.5vw,21px);max-width:34em;margin:18px 0 26px}
 .uvod .red{display:flex;flex-wrap:wrap;gap:12px}
 .uvod button{pointer-events:auto}
+.prst{display:none}@media(hover:none) and (pointer:coarse){.mis{display:none}.prst{display:inline}}
 .krenuo .uvod{opacity:0;visibility:hidden}
 .ploca{position:absolute;z-index:3;left:clamp(18px,3vw,44px);bottom:clamp(18px,4vh,36px);opacity:0;visibility:hidden;transition:opacity .4s}
 .krenuo .ploca{opacity:1;visibility:visible}
@@ -119,7 +120,7 @@ footer p{max-width:72ch}
  <canvas id="pano" tabindex="0" aria-label="Pogled u prostoriju. Strelicama levo i desno se okrećete, strelicom gore idete napred."></canvas>
  <div class="oznake" id="oznake"></div>
  <div class="vrh"><strong>Prote Mateje 24</strong><nav><a href="#tura">Tura</a><a href="#skica">3D skica</a><a href="#tlocrt">Tlocrt</a><a href="#video" id="navvideo">Video</a></nav></div>
- <div class="uvod"><h1>Prote Mateje&nbsp;24</h1><p>Vračar, peti sprat. 236,5&nbsp;m², sedam soba, dva kupatila, toalet, velika terasa i još dve manje. Prevucite sliku da se osvrnete, kliknite na sledeću prostoriju da uđete u nju.</p><div class="red"><button class="dugme glavno" id="kreni">Uđi u stan</button><button class="dugme" id="kreniauto">Pusti da me vodi</button></div></div>
+ <div class="uvod"><h1>Prote Mateje&nbsp;24</h1><p>Vračar, peti sprat. 236,5&nbsp;m², sedam soba, dva kupatila, toalet, velika terasa i još dve manje. <span class="mis">Prevucite sliku da se osvrnete, kliknite na sledeću prostoriju da uđete u nju.</span><span class="prst">Uđite u stan, pa prevlačite levo i desno da se osvrnete i dodirnite sledeću prostoriju da uđete u nju.</span></p><div class="red"><button class="dugme glavno" id="kreni">Uđi u stan</button><button class="dugme" id="kreniauto">Pusti da me vodi</button></div></div>
  <div class="ploca" aria-live="polite"><div class="ime"><span class="no" id="pn">1</span><span id="pi">Ulaz</span></div><div class="pov" id="pp"></div>
   <div class="red"><button class="dugme" id="auto" aria-pressed="false">Pusti da me vodi</button><button class="dugme okrugla" id="zin" aria-label="Približi"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button class="dugme okrugla" id="zout" aria-label="Udalji"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button class="dugme okrugla" id="ceo" aria-label="Ceo ekran"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div></div>
  <div class="mapa" id="mapa"></div><div id="cekaj" role="status">Učitavam sobu</div>
@@ -234,7 +235,7 @@ const Tura=(()=>{
  function ploca(){const n=N[cur];$('#pn').textContent=n.n;$('#pi').textContent=n.ime;$('#pp').textContent=m2(n.n);bila.add(n.n);$$('#mapa .soba').forEach(s=>s.classList.toggle('bila',bila.has(s.dataset.n)))}
  const MP=(x,y)=>[x*100+40,(18.35-y)*100+40];
  function crtaj(now){requestAnimationFrame(crtaj);const dt=Math.min(60,now-zadnje);zadnje=now;const r=sec.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight||!spremno)return;
-  if(!krenuo&&!mirno&&!drag){yaw+=dt*.0022;dirty=true}
+  if(!krenuo&&!mirno&&!mobil&&!drag){yaw+=dt*.0022;dirty=true}
   if(Math.abs(vx)>.002&&!drag){yaw+=vx*dt;vx*=Math.pow(.995,dt);dirty=true}
   if(keys.l||keys.r){yaw+=(keys.r-keys.l)*dt*.07;dirty=true}
   let A=cache.get(cur),B=null,al=0;const p=N[cur].p;pos=[p[0],p[1],Z];let fz=0;
@@ -271,9 +272,9 @@ const Tura=(()=>{
  let drag=null;const keys={l:0,r:0};
  const podIgla=(x,y)=>{if(!VP||anim||!krenuo)return null;const r=cv.getBoundingClientRect(),nx=((x-r.left)/r.width*2-1),ny=1-(y-r.top)/r.height*2;let best=null,bd=.16;for(const m of marks){const s=tr(VP,m.p[0],m.p[1],.03);if(s[2]<=0)continue;const d=Math.hypot((s[0]-nx)*r.width/r.height,(s[1]-ny)*1.6);if(d<bd){bd=d;best=m.t}}return best};
  const zraka=(x)=>{const r=cv.getBoundingClientRect();const w=(x-r.left)/r.width*2-1,s=tr,fh=Math.atan(w/VP[0]*1);return yaw+Math.atan(w/Math.hypot(VP[0],VP[4],VP[8]))/D2R};
- cv.addEventListener('pointerdown',e=>{if(e.button)return;drag={x:e.clientX,y:e.clientY,yaw,pitch,m:0,lx:e.clientX,lt:e.timeStamp};vx=0;cv.setPointerCapture(e.pointerId);cv.classList.add('vuce')});
- cv.addEventListener('pointermove',e=>{if(!drag){const h=podIgla(e.clientX,e.clientY);if(h!==hover){hover=h;dirty=true;cv.style.cursor=h?'pointer':''}return}const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m=Math.max(drag.m,Math.hypot(dx,dy));if(drag.m<4)return;stopAuto();start();const k=.11*fov/90*(900/Math.max(500,cv.clientHeight));if(!anim||anim.dy===undefined){yaw=drag.yaw-dx*k;pitch=clamp(drag.pitch+dy*k*(e.pointerType==='touch'?0.6:1),-70,70)}const dt=e.timeStamp-drag.lt;if(dt>8){vx=-(e.clientX-drag.lx)*k/dt*.8;drag.lx=e.clientX;drag.lt=e.timeStamp}dirty=true});
- const kraj=e=>{if(!drag)return;const d=drag;drag=null;cv.classList.remove('vuce');if(e.type==='pointerup'&&d.m<5&&VP){vx=0;if(!krenuo){start();return}const h=podIgla(e.clientX,e.clientY);if(h){stopAuto();idi(h);return}const a=zraka(e.clientX);let b=null,bd=32;for(const m of marks){const q=Math.abs(angd(a,smer(cur,m.t)));if(q<bd){bd=q;b=m.t}}if(b){stopAuto();idi(b)}}else if(e.timeStamp-d.lt>60)vx=0};
+ cv.addEventListener('pointerdown',e=>{if(e.button)return;const dodir=e.pointerType==='touch'&&!document.fullscreenElement;drag={x:e.clientX,y:e.clientY,yaw,pitch,m:0,lx:e.clientX,lt:e.timeStamp,dodir,s:dodir?0:1};vx=0;cv.setPointerCapture(e.pointerId);cv.classList.add('vuce')});
+ cv.addEventListener('pointermove',e=>{if(!drag){const h=podIgla(e.clientX,e.clientY);if(h!==hover){hover=h;dirty=true;cv.style.cursor=h?'pointer':''}return}const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m=Math.max(drag.m,Math.hypot(dx,dy));if(drag.m<(drag.dodir?10:4))return;if(drag.dodir&&!krenuo)return;if(!drag.s){drag.s=Math.abs(dx)>Math.abs(dy)*1.2?1:-1;drag.x=drag.lx=e.clientX;drag.y=e.clientY;drag.lt=e.timeStamp;return}if(drag.s<0)return;stopAuto();start();const k=.11*fov/90*(900/Math.max(500,cv.clientHeight));if(!anim||anim.dy===undefined){yaw=drag.yaw-dx*k;pitch=clamp(drag.pitch+dy*k*(e.pointerType==='touch'?0.6:1),-70,70)}const dt=e.timeStamp-drag.lt;if(dt>8){vx=-(e.clientX-drag.lx)*k/dt*.8;drag.lx=e.clientX;drag.lt=e.timeStamp}dirty=true});
+ const kraj=e=>{if(!drag)return;const d=drag;drag=null;cv.classList.remove('vuce');if(e.type==='pointerup'&&d.m<(d.dodir?10:5)&&VP){vx=0;if(!krenuo){start();return}const h=podIgla(e.clientX,e.clientY);if(h){stopAuto();idi(h);return}const a=zraka(e.clientX);let b=null,bd=32;for(const m of marks){const q=Math.abs(angd(a,smer(cur,m.t)));if(q<bd){bd=q;b=m.t}}if(b){stopAuto();idi(b)}}else if(e.timeStamp-d.lt>60)vx=0};
  cv.addEventListener('pointerup',kraj);cv.addEventListener('pointercancel',kraj);
  const zum=d=>{fov=clamp(fov+d,40,105);dirty=true};cv.addEventListener('wheel',e=>{if(!(e.ctrlKey||document.fullscreenElement))return;e.preventDefault();zum(e.deltaY*.04)},{passive:false});
  cv.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){keys[e.key==='ArrowLeft'?'l':'r']=1;stopAuto();start();e.preventDefault()}else if(e.key==='ArrowUp'){e.preventDefault();start();let b=null,bd=60;for(const m of marks){const q=Math.abs(angd(yaw,smer(cur,m.t)));if(q<bd){bd=q;b=m.t}}if(b){stopAuto();idi(b)}}else if(e.key==='+')zum(-6);else if(e.key==='-')zum(6)});
@@ -306,8 +307,8 @@ const Model=(async()=>{
  $$('.izbor [data-m]').forEach(b=>b.onclick=()=>{mode=+b.dataset.m;$$('.izbor [data-m]').forEach(q=>q.setAttribute('aria-pressed',q===b));dirty=true});
  const ka=(a,e,d)=>{an={a0:az,e0:el,d0:dist,a,e,d,t0:performance.now()};dirty=true};$$('[data-v]').forEach(b=>b.onclick=()=>b.dataset.v==='top'?ka(0,89.5,1):ka(-24,48,1));
  const zum=f=>{dist=clamp(dist*f,.35,1.7);dirty=true};$('#min3').onclick=()=>zum(.82);$('#mout3').onclick=()=>zum(1.22);
- let dr=null;const pts=new Map();cv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);dr={x:e.clientX,y:e.clientY,az,el};an=null;cv.setPointerCapture(e.pointerId);cv.classList.add('vuce')});
- cv.addEventListener('pointermove',e=>{if(!dr)return;const o=[...pts.values()],pd=o.length>1?Math.hypot(o[0][0]-o[1][0],o[0][1]-o[1][1]):0;pts.set(e.pointerId,[e.clientX,e.clientY]);if(pd){const q=[...pts.values()];zum(pd/Math.hypot(q[0][0]-q[1][0],q[0][1]-q[1][1]));return}az=dr.az+(e.clientX-dr.x)*.3;el=clamp(dr.el+(e.clientY-dr.y)*.25,12,89.5);dirty=true});
+ let dr=null;const pts=new Map();cv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);dr={x:e.clientX,y:e.clientY,az,el,s:e.pointerType==='touch'?0:1};an=null;cv.setPointerCapture(e.pointerId);cv.classList.add('vuce')});
+ cv.addEventListener('pointermove',e=>{if(!dr)return;const o=[...pts.values()],pd=o.length>1?Math.hypot(o[0][0]-o[1][0],o[0][1]-o[1][1]):0;pts.set(e.pointerId,[e.clientX,e.clientY]);if(pd){const q=[...pts.values()];zum(pd/Math.hypot(q[0][0]-q[1][0],q[0][1]-q[1][1]));return}if(!dr.s){const dx=Math.abs(e.clientX-dr.x),dy=Math.abs(e.clientY-dr.y);if(Math.hypot(dx,dy)<10)return;dr.s=dx>dy*1.2?1:-1;dr.x=e.clientX;dr.y=e.clientY}if(dr.s<0)return;az=dr.az+(e.clientX-dr.x)*.3;el=clamp(dr.el+(e.clientY-dr.y)*.25,12,89.5);dirty=true});
  for(const t of['pointerup','pointercancel'])cv.addEventListener(t,e=>{pts.delete(e.pointerId);dr=null;cv.classList.remove('vuce')});
  cv.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();zum(Math.exp(e.deltaY*.004))},{passive:false});
  cv.addEventListener('keydown',e=>{const k={ArrowLeft:[-6,0],ArrowRight:[6,0],ArrowUp:[0,5],ArrowDown:[0,-5]}[e.key];if(k){e.preventDefault();az+=k[0];el=clamp(el+k[1],12,89.5);dirty=true}});
